@@ -229,6 +229,7 @@
     <ClInclude Include="..\src\util-bool.h" />
     <ClInclude Include="..\src\util-checksum.h" />
     <ClInclude Include="..\src\util-errormsg.h" />
+    <ClInclude Include="..\src\util-extract.h" />
     <ClInclude Include="..\src\util-logger.h" />
     <ClInclude Include="..\src\util-malloc.h" />
     <ClInclude Include="..\src\util-safefunc.h" />
