@@ -1,20 +1,25 @@
-FROM debian:jessie
-MAINTAINER George Lewis <schvin@schvin.net>
+FROM alpine:latest AS build
 
-RUN mkdir /s
-RUN apt-get update -y && apt-get install -y git gcc make libpcap-dev
+RUN apk add --no-cache build-base libpcap-dev linux-headers
 
-RUN groupadd s-scan
-RUN useradd s-scan -g s-scan -d /home/s-scan
-RUN mkdir /home/s-scan
-RUN chown -R s-scan:s-scan /home/s-scan
-ENV HOME /home/s-scan
-USER s-scan
-WORKDIR /home/s-scan
+WORKDIR /build
+COPY . .
 
-RUN git clone https://github.com/robertdavidgraham/masscan
-WORKDIR /home/s-scan/masscan
-RUN make
+RUN mkdir bin && make -j$(nproc) && make install
 
-ENTRYPOINT ["/usr/bin/sudo", "bin/masscan"]
-CMD ["--help"]
+FROM alpine:latest
+
+# OCI annotations
+LABEL org.opencontainers.image.title="masscan" \
+      org.opencontainers.image.authors="masscan Community" \
+      org.opencontainers.image.description="TCP port scanner" \
+      org.opencontainers.image.source="https://github.com/robertdavidgraham/masscan" \
+      org.opencontainers.image.documentation="https://man.archlinux.org/man/extra/masscan/masscan.8.en"
+
+RUN apk add --no-cache libpcap
+
+# docker run --rm -v $(pwd):/scan -it masscan:latest -p 53 8.8.8.8 -oX scan.xml
+WORKDIR /scan
+COPY --from=build /build/bin/masscan /usr/local/bin/masscan
+
+ENTRYPOINT ["/usr/local/bin/masscan"]
